@@ -1,0 +1,825 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ansible Inventory</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    padding: 30px 16px;
+    background: #0b1120;
+    color: #e5e7eb;
+    font-family: Arial, sans-serif;
+    line-height: 1.7;
+}
+.container { max-width: 1000px; margin: auto; }
+h1 { color: #60a5fa; font-size: 30px; }
+h2 { color: #93c5fd; margin-top: 32px; }
+h3 { color: #c4b5fd; margin-top: 24px; }
+p, li { color: #cbd5e1; }
+pre {
+    background: #111827;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 16px;
+    overflow-x: auto;
+    color: #a7f3d0;
+}
+code { color: #a7f3d0; }
+.note { background: #172554; border-left: 4px solid #3b82f6; padding:14px; border-radius:6px; margin:18px 0; }
+.warning { background: #451a03; border-left: 4px solid #f59e0b; padding:14px; border-radius:6px; margin:18px 0; }
+table { width:100%; border-collapse:collapse; margin:18px 0; }
+th,td { border:1px solid #334155; padding:10px; text-align:left; }
+th { background:#1e293b; color:#93c5fd; }
+td { color:#cbd5e1; }
+.video-container { margin:24px 0; }
+.video-container iframe { width:100%; aspect-ratio:16 / 9; border:0; border-radius:10px; display:block; }
+.video-button { display:block; background:#16a34a; color:white; border:0; border-radius:6px; padding:10px 16px; cursor:pointer; font-size:14px; margin-bottom:12px; }
+.project { background:#172033; border:1px solid #334155; border-radius:8px; padding:18px; margin-top:20px; }
+.why { background:#451f0b; border:1px solid #92400e; border-radius:10px; padding:24px; margin-top:40px; }
+.why h2 { color:#fbbf24; margin-top:0; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Ansible Inventory</h1>
+
+<p>
+Ansible Inventory defines the managed hosts and groups of hosts that Ansible can connect to and configure. It tells Ansible which systems are available for automation.
+</p>
+
+<div class="video-container">
+    <button class="video-button" id="videoToggle" onclick="toggleVideo()">
+        ✕ Hide Video
+    </button>
+    <iframe id="lessonVideo"
+        src="https://www.youtube-nocookie.com/embed/iE8y2UMWCsU?start=3&rel=0"
+        title="Ansible Tutorial"
+        allowfullscreen>
+    </iframe>
+</div>
+
+<h2>1. Understand Your Lab Environment</h2>
+
+<p>Your current lab has two containers:</p>
+
+<ul>
+    <li><strong>ansible-controller:</strong> Runs Ansible playbooks.</li>
+    <li><strong>ansible-client:</strong> The managed Ubuntu container.</li>
+</ul>
+
+<p>Ansible runs from the controller and connects to the client using SSH.</p>
+
+<p>The inventory tells Ansible which host it should manage.</p>
+
+<div class="note">
+<strong>Lab restriction:</strong> All practical examples in this lesson use your existing <code>ansible-client</code>. No additional hosts or containers are required.
+</div>
+
+<h2>2. What Is an Ansible Inventory?</h2>
+
+<p>An inventory is a file or external data source containing information about managed hosts.</p>
+
+<table>
+<tr>
+    <th>Inventory Type</th>
+    <th>Description</th>
+</tr>
+<tr>
+    <td>Static Inventory</td>
+    <td>Hosts are manually defined in a file.</td>
+</tr>
+<tr>
+    <td>Dynamic Inventory</td>
+    <td>Hosts are discovered from external sources such as cloud platforms or infrastructure systems.</td>
+</tr>
+</table>
+
+<p>We will use a static inventory file in INI format.</p>
+
+<h2>3. Create the Inventory File</h2>
+
+<p>Create a project directory on your Ansible controller:</p>
+
+<pre><code>mkdir -p inventory-project
+cd inventory-project</code></pre>
+
+<p><strong>Command explanation:</strong></p>
+
+<table>
+<tr>
+    <th>Component</th>
+    <th>Purpose</th>
+</tr>
+<tr>
+    <td><code>mkdir</code></td>
+    <td>Creates a directory.</td>
+</tr>
+<tr>
+    <td><code>-p</code></td>
+    <td>Creates parent directories if required and does not report an error if the directory already exists.</td>
+</tr>
+<tr>
+    <td><code>inventory-project</code></td>
+    <td>Name of the directory being created.</td>
+</tr>
+<tr>
+    <td><code>cd</code></td>
+    <td>Changes the current working directory.</td>
+</tr>
+</table>
+
+<p>Create the inventory file using the vi editor:</p>
+
+<pre><code>vi inventory</code></pre>
+
+<p>Press <code>i</code> to enter INSERT mode and add:</p>
+
+<pre><code>[lab]
+ansible-client ansible_user=root
+
+[ubuntu]
+ansible-client
+
+[all:vars]
+ansible_connection=ssh
+ansible_port=22</code></pre>
+
+<p>Press <code>Esc</code>, type <code>:wq</code>, and press Enter.</p>
+
+<p><strong>Inventory configuration explained:</strong></p>
+
+<table>
+<tr>
+    <th>Entry</th>
+    <th>Purpose</th>
+</tr>
+<tr>
+    <td><code>[lab]</code></td>
+    <td>Defines an inventory group named lab.</td>
+</tr>
+<tr>
+    <td><code>ansible-client</code></td>
+    <td>Identifies your existing managed Ubuntu container.</td>
+</tr>
+<tr>
+    <td><code>ansible_user=root</code></td>
+    <td>Specifies the SSH username.</td>
+</tr>
+<tr>
+    <td><code>[ubuntu]</code></td>
+    <td>Defines another group containing the same client.</td>
+</tr>
+<tr>
+    <td><code>[all:vars]</code></td>
+    <td>Defines variables inherited by all inventory hosts.</td>
+</tr>
+<tr>
+    <td><code>ansible_connection=ssh</code></td>
+    <td>Specifies SSH as the connection method.</td>
+</tr>
+<tr>
+    <td><code>ansible_port=22</code></td>
+    <td>Specifies SSH port 22.</td>
+</tr>
+</table>
+
+<div class="note">
+<strong>Important:</strong> Both groups contain the same <code>ansible-client</code>. This does not create additional containers or machines.
+</div>
+
+<h2>4. Understand Inventory Groups</h2>
+
+<p>Groups allow you to organize managed hosts by purpose or environment.</p>
+
+<p>Your inventory contains two groups:</p>
+
+<pre><code>[lab]
+ansible-client
+
+[ubuntu]
+ansible-client</code></pre>
+
+<p>The same host can belong to multiple groups.</p>
+
+<p>You can target the client through either group:</p>
+
+<pre><code>hosts: lab</code></pre>
+
+<p>Or:</p>
+
+<pre><code>hosts: ubuntu</code></pre>
+
+<h2>5. Understand Host and Group Variables</h2>
+
+<p>You can define connection variables directly beside a host entry:</p>
+
+<pre><code>[lab]
+ansible-client ansible_user=root ansible_port=22</code></pre>
+
+<p>Common inventory variables:</p>
+
+<table>
+<tr>
+    <th>Variable</th>
+    <th>Purpose</th>
+</tr>
+<tr>
+    <td>ansible_host</td>
+    <td>IP address or hostname used for the connection.</td>
+</tr>
+<tr>
+    <td>ansible_user</td>
+    <td>SSH username.</td>
+</tr>
+<tr>
+    <td>ansible_port</td>
+    <td>SSH port.</td>
+</tr>
+<tr>
+    <td>ansible_ssh_private_key_file</td>
+    <td>Path to the SSH private key.</td>
+</tr>
+<tr>
+    <td>ansible_connection</td>
+    <td>Connection type used by Ansible.</td>
+</tr>
+</table>
+
+<p>Group variables are defined using the group name followed by <code>:vars</code>.</p>
+
+<pre><code>[lab]
+ansible-client
+
+[lab:vars]
+ansible_user=root
+ansible_port=22</code></pre>
+
+<p>These variables apply to the hosts belonging to the lab group.</p>
+
+<div class="warning">
+<strong>Security:</strong> Do not store private key contents or plaintext passwords in inventory files. Use Ansible Vault or an appropriate secrets-management solution for sensitive information.
+</div>
+
+<h2>6. Understand the --graph Option</h2>
+
+<p>The <code>--graph</code> option displays inventory groups and their hosts in a tree-like structure.</p>
+
+<p>Execute:</p>
+
+<pre><code>ansible-inventory -i inventory --graph</code></pre>
+
+<p><strong>Command breakdown:</strong></p>
+
+<table>
+<tr>
+    <th>Component</th>
+    <th>Meaning</th>
+</tr>
+<tr>
+    <td><code>ansible-inventory</code></td>
+    <td>Runs the Ansible inventory utility.</td>
+</tr>
+<tr>
+    <td><code>-i</code></td>
+    <td>Short option used to specify an inventory source.</td>
+</tr>
+<tr>
+    <td><code>inventory</code></td>
+    <td>The inventory filename being read.</td>
+</tr>
+<tr>
+    <td><code>--graph</code></td>
+    <td>Displays inventory groups and hosts as a tree.</td>
+</tr>
+</table>
+
+<p><strong>Expected output:</strong></p>
+
+<pre><code>@all:
+  |--@lab:
+  |  |--ansible-client
+  |--@ubuntu:
+  |  |--ansible-client
+  |--@ungrouped:</code></pre>
+
+<p><strong>Understanding the output:</strong></p>
+
+<ul>
+    <li><code>@all</code> represents the built-in group containing all inventory hosts.</li>
+    <li><code>@lab</code> represents your lab group.</li>
+    <li><code>@ubuntu</code> represents your ubuntu group.</li>
+    <li><code>ansible-client</code> appears under both groups because it belongs to both.</li>
+    <li><code>@ungrouped</code> represents hosts that do not belong to any user-defined group. It is empty in this inventory.</li>
+</ul>
+
+<div class="note">
+<strong>Remember:</strong> <code>--graph</code> only displays the inventory structure. It does not connect to the client or execute a playbook.
+</div>
+
+<h2>7. Understand the --list Option</h2>
+
+<p>The <code>--list</code> option displays inventory information in JSON format.</p>
+
+<p>Execute:</p>
+
+<pre><code>ansible-inventory -i inventory --list</code></pre>
+
+<p><strong>Command breakdown:</strong></p>
+
+<table>
+<tr>
+    <th>Component</th>
+    <th>Meaning</th>
+</tr>
+<tr>
+    <td><code>ansible-inventory</code></td>
+    <td>Runs the inventory utility.</td>
+</tr>
+<tr>
+    <td><code>-i</code></td>
+    <td>Specifies the inventory source.</td>
+</tr>
+<tr>
+    <td><code>inventory</code></td>
+    <td>The inventory file to read.</td>
+</tr>
+<tr>
+    <td><code>--list</code></td>
+    <td>Displays all inventory groups, hosts, and associated variables as JSON.</td>
+</tr>
+</table>
+
+<p><strong>Expected output structure:</strong></p>
+
+<pre><code>{
+    "_meta": {
+        "hostvars": {
+            "ansible-client": {
+                "ansible_connection": "ssh",
+                "ansible_port": 22,
+                "ansible_user": "root"
+            }
+        }
+    },
+    "all": {
+        "children": [
+            "lab",
+            "ubuntu",
+            "ungrouped"
+        ]
+    },
+    "lab": {
+        "hosts": [
+            "ansible-client"
+        ]
+    },
+    "ubuntu": {
+        "hosts": [
+            "ansible-client"
+        ]
+    }
+}</code></pre>
+
+<p>The exact formatting and metadata can vary with the Ansible version and inventory configuration.</p>
+
+<h2>8. Understand the --host Option</h2>
+
+<p>The <code>--host</code> option displays inventory variables associated with a specific host.</p>
+
+<p>Execute:</p>
+
+<pre><code>ansible-inventory -i inventory --host ansible-client</code></pre>
+
+<p><strong>Command breakdown:</strong></p>
+
+<table>
+<tr>
+    <th>Component</th>
+    <th>Meaning</th>
+</tr>
+<tr>
+    <td><code>ansible-inventory</code></td>
+    <td>Runs the inventory utility.</td>
+</tr>
+<tr>
+    <td><code>-i inventory</code></td>
+    <td>Loads the specified inventory file.</td>
+</tr>
+<tr>
+    <td><code>--host</code></td>
+    <td>Requests variables for one inventory host.</td>
+</tr>
+<tr>
+    <td><code>ansible-client</code></td>
+    <td>The inventory hostname whose variables are displayed.</td>
+</tr>
+</table>
+
+<p><strong>Expected output:</strong></p>
+
+<pre><code>{
+    "ansible_connection": "ssh",
+    "ansible_port": 22,
+    "ansible_user": "root"
+}</code></pre>
+
+<p>This command displays inventory data. It does not establish an SSH connection.</p>
+
+<h2>9. Test Connectivity Using the Ping Module</h2>
+
+<p>Execute:</p>
+
+<pre><code>ansible lab -i inventory -m ansible.builtin.ping</code></pre>
+
+<p><strong>Command breakdown:</strong></p>
+
+<table>
+<tr>
+    <th>Component</th>
+    <th>Meaning</th>
+</tr>
+<tr>
+    <td><code>ansible</code></td>
+    <td>Runs the Ansible ad-hoc command utility.</td>
+</tr>
+<tr>
+    <td><code>lab</code></td>
+    <td>Target inventory group.</td>
+</tr>
+<tr>
+    <td><code>-i inventory</code></td>
+    <td>Specifies which inventory file to use.</td>
+</tr>
+<tr>
+    <td><code>-m</code></td>
+    <td>Specifies the module to execute.</td>
+</tr>
+<tr>
+    <td><code>ansible.builtin.ping</code></td>
+    <td>Tests Ansible connectivity and Python availability on the managed host.</td>
+</tr>
+</table>
+
+<p><strong>Expected output:</strong></p>
+
+<pre><code>ansible-client | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+}</code></pre>
+
+<div class="note">
+<strong>Important:</strong> Ansible's ping module is not an ICMP ping. It verifies that Ansible can communicate with the managed host and execute its module.
+</div>
+
+<h2>10. Create a Playbook Using the Inventory</h2>
+
+<p>Create a file named <code>main.yml</code>:</p>
+
+<pre><code>vi main.yml</code></pre>
+
+<p>Press <code>i</code> and add:</p>
+
+<pre><code>---
+- name: Test Ansible inventory
+  hosts: lab
+  become: true
+
+  tasks:
+    - name: Display managed hostname
+      ansible.builtin.command: hostname
+      register: host_output
+      changed_when: false
+
+    - name: Display hostname result
+      ansible.builtin.debug:
+        var: host_output.stdout</code></pre>
+
+<p>Press <code>Esc</code>, type <code>:wq</code>, and press Enter.</p>
+
+<p>Execute:</p>
+
+<pre><code>ansible-playbook -i inventory main.yml</code></pre>
+
+<p><strong>Command breakdown:</strong></p>
+
+<table>
+<tr>
+    <th>Component</th>
+    <th>Meaning</th>
+</tr>
+<tr>
+    <td><code>ansible-playbook</code></td>
+    <td>Runs an Ansible playbook.</td>
+</tr>
+<tr>
+    <td><code>-i</code></td>
+    <td>Specifies the inventory source.</td>
+</tr>
+<tr>
+    <td><code>inventory</code></td>
+    <td>The inventory filename.</td>
+</tr>
+<tr>
+    <td><code>main.yml</code></td>
+    <td>The playbook to execute.</td>
+</tr>
+</table>
+
+<p><strong>Expected result:</strong> The playbook executes against your existing <code>ansible-client</code> and displays its hostname.</p>
+
+<h2>11. Understand Common Command Options</h2>
+
+<table>
+<tr>
+    <th>Option</th>
+    <th>Purpose</th>
+</tr>
+<tr>
+    <td><code>-i</code></td>
+    <td>Specifies an inventory file or inventory source.</td>
+</tr>
+<tr>
+    <td><code>-m</code></td>
+    <td>Specifies a module for an ad-hoc command.</td>
+</tr>
+<tr>
+    <td><code>-a</code></td>
+    <td>Provides arguments to an ad-hoc module.</td>
+</tr>
+<tr>
+    <td><code>-e</code></td>
+    <td>Passes extra variables to a playbook or ad-hoc command.</td>
+</tr>
+<tr>
+    <td><code>-v</code></td>
+    <td>Enables verbose output.</td>
+</tr>
+<tr>
+    <td><code>-vvv</code></td>
+    <td>Enables more detailed verbose output.</td>
+</tr>
+<tr>
+    <td><code>--check</code></td>
+    <td>Runs a playbook in check mode where supported, simulating changes where possible.</td>
+</tr>
+<tr>
+    <td><code>--diff</code></td>
+    <td>Displays file differences for supported tasks.</td>
+</tr>
+<tr>
+    <td><code>--list-hosts</code></td>
+    <td>Displays the hosts selected by a playbook without executing its tasks.</td>
+</tr>
+<tr>
+    <td><code>--syntax-check</code></td>
+    <td>Checks playbook syntax without executing tasks.</td>
+</tr>
+</table>
+
+<h2>12. Practical Project: Manage Your Ubuntu Client Through Inventory</h2>
+
+<div class="project">
+<h3>Objective</h3>
+
+<p>Create an inventory file for your existing Ubuntu container and execute a playbook against the single managed client.</p>
+
+<p><strong>Project structure:</strong></p>
+
+<pre><code>inventory-project/
+├── inventory
+└── main.yml</code></pre>
+
+<p><strong>Step 1: Create the project directory</strong></p>
+
+<pre><code>mkdir -p inventory-project
+cd inventory-project</code></pre>
+
+<p><strong>Step 2: Create the inventory file</strong></p>
+
+<pre><code>vi inventory</code></pre>
+
+<p>Press <code>i</code> and add:</p>
+
+<pre><code>[lab]
+ansible-client ansible_user=root
+
+[ubuntu]
+ansible-client
+
+[all:vars]
+ansible_connection=ssh
+ansible_port=22</code></pre>
+
+<p>Save using <code>Esc</code>, <code>:wq</code>, and Enter.</p>
+
+<p><strong>Step 3: Display the inventory tree</strong></p>
+
+<pre><code>ansible-inventory -i inventory --graph</code></pre>
+
+<p><strong>Step 4: Test connectivity</strong></p>
+
+<pre><code>ansible lab -i inventory -m ansible.builtin.ping</code></pre>
+
+<p><strong>Step 5: Create the playbook</strong></p>
+
+<pre><code>vi main.yml</code></pre>
+
+<p>Press <code>i</code> and add:</p>
+
+<pre><code>---
+- name: Configure Ubuntu lab client
+  hosts: lab
+  become: true
+
+  tasks:
+    - name: Create lab directory
+      ansible.builtin.file:
+        path: /opt/ansible-inventory-lab
+        state: directory
+        mode: '0755'
+
+    - name: Create inventory information file
+      ansible.builtin.copy:
+        dest: /opt/ansible-inventory-lab/info.txt
+        content: |
+          Managed by Ansible Inventory
+          Host: {{ inventory_hostname }}
+        mode: '0644'
+
+    - name: Read inventory information
+      ansible.builtin.command: cat /opt/ansible-inventory-lab/info.txt
+      register: inventory_info
+      changed_when: false
+
+    - name: Display inventory information
+      ansible.builtin.debug:
+        var: inventory_info.stdout</code></pre>
+
+<p>Save the file using <code>Esc</code>, <code>:wq</code>, and Enter.</p>
+
+<p><strong>Step 6: Check playbook syntax</strong></p>
+
+<pre><code>ansible-playbook -i inventory main.yml --syntax-check</code></pre>
+
+<p><strong>Command breakdown:</strong></p>
+
+<table>
+<tr>
+    <th>Component</th>
+    <th>Purpose</th>
+</tr>
+<tr>
+    <td><code>ansible-playbook</code></td>
+    <td>Runs the playbook utility.</td>
+</tr>
+<tr>
+    <td><code>-i inventory</code></td>
+    <td>Loads your inventory file.</td>
+</tr>
+<tr>
+    <td><code>main.yml</code></td>
+    <td>Specifies the playbook.</td>
+</tr>
+<tr>
+    <td><code>--syntax-check</code></td>
+    <td>Checks YAML and Ansible playbook syntax without executing tasks.</td>
+</tr>
+</table>
+
+<p><strong>Step 7: Display selected hosts without executing tasks</strong></p>
+
+<pre><code>ansible-playbook -i inventory main.yml --list-hosts</code></pre>
+
+<p><strong>Command breakdown:</strong></p>
+
+<table>
+<tr>
+    <th>Component</th>
+    <th>Purpose</th>
+</tr>
+<tr>
+    <td><code>--list-hosts</code></td>
+    <td>Displays which hosts match the playbook's <code>hosts</code> pattern.</td>
+</tr>
+</table>
+
+<p><strong>Expected output:</strong></p>
+
+<pre><code>playbook: main.yml
+
+  play #1 (lab): Configure Ubuntu lab client
+    pattern: ['lab']
+    hosts (1):
+      ansible-client</code></pre>
+
+<p><strong>Step 8: Execute the playbook</strong></p>
+
+<pre><code>ansible-playbook -i inventory main.yml</code></pre>
+
+<p><strong>Step 9: Verify the result</strong></p>
+
+<p>Create a verification playbook:</p>
+
+<pre><code>vi verify.yml</code></pre>
+
+<p>Add:</p>
+
+<pre><code>---
+- name: Verify inventory configuration
+  hosts: lab
+  become: true
+
+  tasks:
+    - name: Read inventory information
+      ansible.builtin.command: cat /opt/ansible-inventory-lab/info.txt
+      register: inventory_info
+      changed_when: false
+
+    - name: Display inventory information
+      ansible.builtin.debug:
+        var: inventory_info.stdout</code></pre>
+
+<p>Save and execute:</p>
+
+<pre><code>ansible-playbook -i inventory verify.yml</code></pre>
+
+<h3>Expected Result</h3>
+
+<p>Your existing <code>ansible-client</code> container should contain:</p>
+
+<pre><code>/opt/ansible-inventory-lab/
+└── info.txt</code></pre>
+
+<p>The information file should contain:</p>
+
+<pre><code>Managed by Ansible Inventory
+Host: ansible-client</code></pre>
+</div>
+
+<h2>13. Important Points</h2>
+
+<ul>
+    <li>Inventory identifies the hosts managed by Ansible.</li>
+    <li>Static inventory can use INI or YAML formats.</li>
+    <li>Hosts can belong to multiple groups.</li>
+    <li>Host and group variables define connection and configuration details.</li>
+    <li><code>-i</code> selects the inventory source.</li>
+    <li><code>--graph</code> displays inventory groups and hosts as a tree.</li>
+    <li><code>--list</code> displays inventory data in JSON format.</li>
+    <li><code>--host</code> displays variables for a specific host.</li>
+    <li><code>--list-hosts</code> displays hosts selected by a playbook.</li>
+    <li><code>--syntax-check</code> checks playbook syntax.</li>
+</ul>
+
+<h2>14. What This Lab Covers</h2>
+
+<ul>
+    <li>Understanding Ansible Inventory.</li>
+    <li>Creating a static INI inventory using vi.</li>
+    <li>Defining the existing ansible-client host.</li>
+    <li>Creating multiple groups containing the same host.</li>
+    <li>Defining host and group variables.</li>
+    <li>Understanding inventory command options.</li>
+    <li>Displaying inventory using --graph and --list.</li>
+    <li>Testing connectivity using the Ansible ping module.</li>
+    <li>Using inventory files in playbooks.</li>
+    <li>Checking playbook syntax and selected hosts.</li>
+</ul>
+
+<div class="why">
+<h2>Why Do We Use Ansible Inventory?</h2>
+
+<p>We use Ansible Inventory to centrally define and organize the systems that Ansible manages.</p>
+
+<p>In enterprise DevOps environments, infrastructure may contain many servers distributed across development, testing, staging, and production environments.</p>
+
+<p>Inventory allows us to group these systems logically and target specific hosts without hardcoding server addresses into every playbook.</p>
+
+<p>For example, a playbook can target a particular inventory group, allowing the same automation to be reused against different environments by selecting the appropriate inventory.</p>
+
+<p>This makes infrastructure automation easier to organize, scale, and maintain.</p>
+</div>
+
+</div>
+
+<script>
+function toggleVideo() {
+    const video = document.getElementById("lessonVideo");
+    const button = document.getElementById("videoToggle");
+    if (video.style.display === "none") {
+        video.style.display = "block";
+        button.textContent = "✕ Hide Video";
+    } else {
+        video.style.display = "none";
+        button.textContent = "▶ Watch Video";
+    }
+}
+</script>
+
+</body>
+</html>

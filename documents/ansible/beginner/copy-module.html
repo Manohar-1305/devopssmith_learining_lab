@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ansible Copy Module</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 30px 16px;
+    background: #0b1120;
+    color: #e5e7eb;
+    font-family: Arial, Helvetica, sans-serif;
+    line-height: 1.7;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+}
+
+h1, h2, h3 {
+    color: #f8fafc;
+}
+
+h1 {
+    font-size: 32px;
+    margin-bottom: 10px;
+}
+
+h2 {
+    margin-top: 38px;
+    border-bottom: 1px solid #334155;
+    padding-bottom: 9px;
+}
+
+h3 {
+    margin-top: 25px;
+    color: #93c5fd;
+}
+
+p, li {
+    color: #cbd5e1;
+}
+
+code {
+    color: #86efac;
+    background: #1e293b;
+    padding: 2px 5px;
+    border-radius: 4px;
+}
+
+pre {
+    background: #020617;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 18px;
+    overflow-x: auto;
+    color: #d1d5db;
+    line-height: 1.6;
+}
+
+pre code {
+    background: transparent;
+    padding: 0;
+    color: #d1d5db;
+}
+
+.video-container {
+    margin: 25px 0;
+}
+
+.video-container iframe {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 10px;
+}
+
+.video-button {
+    background: #16a34a;
+    color: white;
+    border: none;
+    padding: 10px 17px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+.info-box {
+    background: #172554;
+    border-left: 4px solid #3b82f6;
+    padding: 16px;
+    border-radius: 7px;
+    margin: 20px 0;
+}
+
+.warning-box {
+    background: #422006;
+    border-left: 4px solid #f59e0b;
+    padding: 16px;
+    border-radius: 7px;
+    margin: 20px 0;
+}
+
+.project-box {
+    background: #132e25;
+    border-left: 4px solid #22c55e;
+    padding: 18px;
+    border-radius: 7px;
+    margin: 20px 0;
+}
+
+.why-box {
+    background: #713f12;
+    border: 1px solid #a16207;
+    padding: 24px;
+    border-radius: 10px;
+    margin-top: 45px;
+}
+
+.why-box h2 {
+    border: none;
+    margin-top: 0;
+    color: #fef3c7;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+}
+
+th, td {
+    border: 1px solid #334155;
+    padding: 12px;
+    text-align: left;
+}
+
+th {
+    background: #1e293b;
+    color: #f8fafc;
+}
+
+td {
+    color: #cbd5e1;
+}
+
+ul, ol {
+    padding-left: 25px;
+}
+
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>Ansible Copy Module</h1>
+
+<p>
+The Ansible Copy module transfers files from the Ansible controller
+to managed hosts. It can also create files directly on managed hosts
+using the <code>content</code> parameter.
+</p>
+
+<div class="video-container">
+    <button class="video-button" id="videoToggle" onclick="toggleVideo()">
+        ✕ Hide Video
+    </button>
+    <div id="videoWrapper">
+        <iframe
+            src="https://www.youtube-nocookie.com/embed/iE8y2UMWCsU?start=3&rel=0"
+            title="Ansible Copy Module Tutorial"
+            allowfullscreen>
+        </iframe>
+    </div>
+</div>
+
+<h2>1. What Is the Copy Module?</h2>
+
+<p>
+The <code>ansible.builtin.copy</code> module is used to copy files
+from the controller machine to remote managed hosts.
+</p>
+
+<p>Common use cases include:</p>
+
+<ul>
+    <li>Copying application configuration files.</li>
+    <li>Deploying scripts to remote servers.</li>
+    <li>Copying certificates and other required files.</li>
+    <li>Creating configuration files with specified content.</li>
+    <li>Setting file permissions and ownership during deployment.</li>
+</ul>
+
+<h2>2. How Does the Copy Module Work?</h2>
+
+<pre><code>                  Ansible Controller
+                  ------------------
+                  Source file
+                  /project/files/app.conf
+                         |
+                         |
+                    Ansible SSH
+                         |
+                         v
+                  Managed Host
+                  -------------
+                  /tmp/app.conf</code></pre>
+
+<p>
+The source file is read from the Ansible controller and transferred
+to the managed host. The destination path specifies where the file
+should be placed on the managed host.
+</p>
+
+<h2>3. Important Parameters</h2>
+
+<table>
+<thead>
+<tr>
+    <th>Parameter</th>
+    <th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+    <td><code>src</code></td>
+    <td>Source file path on the Ansible controller.</td>
+</tr>
+<tr>
+    <td><code>dest</code></td>
+    <td>Destination path on the managed host.</td>
+</tr>
+<tr>
+    <td><code>content</code></td>
+    <td>Creates a file using the supplied text content.</td>
+</tr>
+<tr>
+    <td><code>owner</code></td>
+    <td>Sets the file owner.</td>
+</tr>
+<tr>
+    <td><code>group</code></td>
+    <td>Sets the file group.</td>
+</tr>
+<tr>
+    <td><code>mode</code></td>
+    <td>Sets file permissions.</td>
+</tr>
+<tr>
+    <td><code>backup</code></td>
+    <td>Creates a backup before replacing an existing file.</td>
+</tr>
+<tr>
+    <td><code>force</code></td>
+    <td>Controls whether an existing destination file is replaced.</td>
+</tr>
+<tr>
+    <td><code>remote_src</code></td>
+    <td>Indicates that the source file is already on the managed host.</td>
+</tr>
+<tr>
+    <td><code>directory_mode</code></td>
+    <td>Sets permissions for newly created destination directories.</td>
+</tr>
+<tr>
+    <td><code>validate</code></td>
+    <td>Runs a validation command before replacing the destination file.</td>
+</tr>
+</tbody>
+</table>
+
+<h2>4. Copy a File to a Managed Host</h2>
+
+<p>
+In this example, we copy an application configuration file from
+the controller to the managed host.
+</p>
+
+<p><strong>Project structure on the controller:</strong></p>
+
+<pre><code>ansible-project/
+├── files/
+│   └── app.conf
+└── copy-file.yml</code></pre>
+
+<p><strong>Source file: files/app.conf</strong></p>
+
+<pre><code>APP_NAME=learning-labs
+APP_PORT=8080
+APP_ENV=development</code></pre>
+
+<p><strong>Playbook: copy-file.yml</strong></p>
+
+<pre><code>---
+- name: Copy configuration file
+  hosts: ansible-client
+  become: true
+
+  tasks:
+    - name: Copy application configuration
+      ansible.builtin.copy:
+        src: files/app.conf
+        dest: /tmp/app.conf
+        owner: root
+        group: root
+        mode: '0644'</code></pre>
+
+<p>
+The source path is relative to the playbook project. The destination
+path is on the managed host.
+</p>
+
+<h2>5. Create a File Using the Content Parameter</h2>
+
+<p>
+You do not always need a separate source file. The
+<code>content</code> parameter creates a file directly on the
+managed host.
+</p>
+
+<p><strong>Playbook: create-file.yml</strong></p>
+
+<pre><code>---
+- name: Create application configuration
+  hosts: ansible-client
+  become: true
+
+  tasks:
+    - name: Create application configuration file
+      ansible.builtin.copy:
+        content: |
+          APP_NAME=learning-labs
+          APP_PORT=8080
+          APP_ENV=production
+        dest: /tmp/application.conf
+        owner: root
+        group: root
+        mode: '0644'</code></pre>
+
+<h2>6. Set File Permissions</h2>
+
+<p>
+The Copy module can set ownership and permissions while copying
+a file.
+</p>
+
+<p><strong>Playbook: copy-permissions.yml</strong></p>
+
+<pre><code>---
+- name: Copy file with specific permissions
+  hosts: ansible-client
+  become: true
+
+  tasks:
+    - name: Create a protected configuration file
+      ansible.builtin.copy:
+        content: |
+          DATABASE_HOST=127.0.0.1
+          DATABASE_PORT=3306
+        dest: /tmp/database.conf
+        owner: root
+        group: root
+        mode: '0600'</code></pre>
+
+<div class="warning-box">
+<strong>Important:</strong>
+Use quoted permission values such as <code>'0644'</code> and
+<code>'0600'</code>. This avoids YAML interpreting them as ordinary
+numbers.
+</div>
+
+<h2>7. Create a Backup Before Replacing a File</h2>
+
+<p>
+When a destination file already exists, the <code>backup</code>
+parameter can preserve its previous version before Ansible replaces it.
+</p>
+
+<p><strong>Playbook: copy-backup.yml</strong></p>
+
+<pre><code>---
+- name: Copy file with backup
+  hosts: ansible-client
+  become: true
+
+  tasks:
+    - name: Update application configuration
+      ansible.builtin.copy:
+        content: |
+          APP_NAME=learning-labs
+          APP_PORT=9090
+          APP_ENV=production
+        dest: /tmp/application.conf
+        backup: true
+        mode: '0644'</code></pre>
+
+<h2>8. Copy a File from One Remote Location to Another</h2>
+
+<p>
+The <code>remote_src</code> parameter tells Ansible that the source
+file is already present on the managed host.
+</p>
+
+<p><strong>Playbook: remote-copy.yml</strong></p>
+
+<pre><code>---
+- name: Copy file within managed host
+  hosts: ansible-client
+  become: true
+
+  tasks:
+    - name: Copy existing remote file
+      ansible.builtin.copy:
+        src: /tmp/application.conf
+        dest: /tmp/application-backup.conf
+        remote_src: true
+        mode: '0644'</code></pre>
+
+<h2>9. Practical Project: Deploy Application Configuration</h2>
+
+<div class="project-box">
+
+<h3>Project Objective</h3>
+
+<p>
+Deploy configuration files for an application on the managed host
+using the Ansible Copy module.
+</p>
+
+<strong>Requirements:</strong>
+
+<ol>
+    <li>Create an application configuration file.</li>
+    <li>Deploy the configuration to <code>ansible-client</code>.</li>
+    <li>Set the owner and group to root.</li>
+    <li>Set permissions to <code>0644</code>.</li>
+    <li>Create a separate environment configuration file using the content parameter.</li>
+    <li>Deploy an updated configuration with backup enabled.</li>
+</ol>
+
+<strong>Project playbook: deploy-application.yml</strong>
+
+<pre><code>---
+- name: Deploy application configuration
+  hosts: ansible-client
+  become: true
+
+  tasks:
+    - name: Deploy application configuration
+      ansible.builtin.copy:
+        content: |
+          APP_NAME=learning-labs
+          APP_PORT=8080
+          APP_ENV=production
+        dest: /tmp/learning-labs.conf
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Create environment configuration
+      ansible.builtin.copy:
+        content: |
+          ENVIRONMENT=production
+          LOG_LEVEL=INFO
+          DEBUG=false
+        dest: /tmp/learning-labs.env
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Update configuration with backup
+      ansible.builtin.copy:
+        content: |
+          APP_NAME=learning-labs
+          APP_PORT=9090
+          APP_ENV=production
+        dest: /tmp/learning-labs.conf
+        backup: true
+        owner: root
+        group: root
+        mode: '0644'</code></pre>
+
+</div>
+
+<h2>10. What This Lab Covers</h2>
+
+<ul>
+    <li>Understanding the Ansible Copy module.</li>
+    <li>Copying files from controller to managed hosts.</li>
+    <li>Creating files using the content parameter.</li>
+    <li>Managing file ownership and permissions.</li>
+    <li>Creating backups before replacing files.</li>
+    <li>Copying files between remote locations.</li>
+    <li>Deploying application configuration through playbooks.</li>
+</ul>
+
+<div class="why-box">
+<h2>Why Do We Use the Ansible Copy Module?</h2>
+
+<p>
+In real-world infrastructure, administrators frequently need to
+deploy configuration files, scripts, certificates and application
+settings across multiple servers.
+</p>
+
+<p>
+Without automation, administrators would need to connect to each
+server individually and transfer files manually. This becomes
+time-consuming and difficult to maintain as the infrastructure grows.
+</p>
+
+<p>
+The Ansible Copy module automates this process. A single playbook
+can distribute the same configuration to multiple managed hosts,
+maintain consistent file permissions and create backups before
+replacing existing files.
+</p>
+
+<p>
+It is commonly used in application deployment, server configuration,
+infrastructure automation and configuration management.
+</p>
+</div>
+
+</div>
+
+<script>
+function toggleVideo() {
+    const wrapper = document.getElementById("videoWrapper");
+    const button = document.getElementById("videoToggle");
+
+    if (wrapper.style.display === "none") {
+        wrapper.style.display = "block";
+        button.textContent = "✕ Hide Video";
+    } else {
+        wrapper.style.display = "none";
+        button.textContent = "▶ Watch Video";
+    }
+}
+</script>
+
+</body>
+</html>
