@@ -737,16 +737,15 @@
 
         <section class="labs-grid">
           {% for slug, lab in labs.items() %}
-          <a
-            class="lab-card {% if slug == 'ansible' %}lab-ansible{% elif slug == 'jenkins' %}lab-jenkins{% else %}lab-bash{% endif %}"
-            href="/{{ slug }}"
-            data-lab="{{ slug }}"
-            onclick="return handleLabCardClick(event, this)"
-          >
+<a
+  class="lab-card {% if slug == 'ansible' %}lab-ansible{% elif slug == 'jenkins' %}lab-jenkins{% else %}lab-shell-scripting{% endif %}"
+  href="{% if slug == 'shell_scripting' %}/shell-scripting{% else %}/{{ slug }}{% endif %}"
+  data-lab="{{ slug }}"
+  onclick="return handleLabCardClick(event, this)"
+>
             <div class="lab-card-top">
               <div class="lab-icon" aria-hidden="true">
-                {% if slug == "ansible" %} A {% elif slug == "jenkins" %} J {%
-                else %} B {% endif %}
+                {% if slug == "ansible" %} A {% elif slug == "jenkins" %} J {% elif slug == "shell_scripting" %} S {% else %} B {% endif %}
               </div>
 
               <div class="lab-image">
@@ -760,10 +759,10 @@
                   src="{{ url_for('static', filename='images/jenkins.png') }}"
                   alt="Jenkins"
                 />
-                {% elif slug == "bash" %}
+                {% elif slug == "shell_scripting" %}
                 <img
                   src="{{ url_for('static', filename='images/bash.png') }}"
-                  alt="Bash"
+                  alt="Shell Scripting"
                 />
                 {% else %}
                 <img
@@ -781,7 +780,7 @@
             <div class="lab-card-content">
               <h3>
                 {% if slug == "ansible" %} Ansible Lab {% elif slug == "jenkins"
-                %} Jenkins Lab {% elif slug == "bash" %} Bash Lab {% else %} {{
+                %} Jenkins Lab {% elif slug == "shell_scripting" %} Shell Scripting Lab {% else %} {{
                 lab.title }} {% endif %}
               </h3>
 
@@ -797,7 +796,7 @@
                 and pipelines, configure build steps, and automate CI/CD
                 workflows.
               </p>
-              {% elif slug == "bash" %}
+              {% elif slug == "shell_scripting" %}
               <p>
                 Get a dedicated Linux environment to practise Bash commands.
                 Write shell scripts, automate repetitive tasks, and build your
@@ -906,7 +905,7 @@
           <select id="subscriptionLab" onchange="updateSubscriptionPlans()">
             <option value="ansible">Ansible</option>
             <option value="jenkins">Jenkins</option>
-            <option value="bash">Bash</option>
+            <option value="shell_scripting">Shell Scripting</option>
             <option value="linux">Linux</option>
           </select>
         </div>
@@ -996,14 +995,14 @@
       const runningLabEndpoints = {
         ansible: "/api/ansible/status",
         jenkins: "/api/jenkins/status",
-        bash: "/api/bash/status",
+        shell_scripting: "Shell Scripting",
         linux: "/api/linux/status",
       };
 
       const runningLabNames = {
         ansible: "Ansible",
         jenkins: "Jenkins",
-        bash: "Bash",
+        shell_scripting: "/api/shell_scripting/status",
         linux: "Linux",
       };
 
@@ -1187,7 +1186,7 @@
           labExpiryTimestamp = getLabExpiryTimestamp(status);
 
           name.textContent = runningLabNames[slug];
-          link.href = `/${slug}`;
+          link.href = slug === "shell_scripting" ? "/shell-scripting" : `/${slug}`;
           link.title = `${runningLabNames[slug]} lab is running`;
           link.classList.add("visible");
 
@@ -1201,7 +1200,7 @@
 
           name.textContent = runningLabNames[slug];
           expiry.textContent = "";
-          link.href = `/${slug}`;
+          link.href = slug === "shell_scripting" ? "/shell-scripting" : `/${slug}`;
           link.classList.add("visible", "starting");
           link.title = `${runningLabNames[slug]} lab is starting`;
         }
