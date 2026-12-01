@@ -1,7 +1,7 @@
-
 import os
 import re
 import secrets
+import sqlite3
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from functools import wraps
@@ -56,43 +56,117 @@ def _now():
     return datetime.now(timezone.utc).isoformat()
 
 
+class _CursorAdapter:
+    def __init__(self, conn, cursor):
+        self.conn = conn
+        self.cursor = cursor
+
+    def execute(self, sql, params=None):
+        if isinstance(self.conn, sqlite3.Connection):
+            sql = sql.replace("%s", "?")
+
+            sql = sql.replace(
+                "STRING_AGG(DISTINCT v.lab, ',')",
+                "GROUP_CONCAT(DISTINCT v.lab)",
+            )
+
+        if params is None:
+            return self.cursor.execute(sql)
+
+        return self.cursor.execute(sql, params)
+
+    def fetchone(self):
+        return self.cursor.fetchone()
+
+    def fetchall(self):
+        return self.cursor.fetchall()
+
+    def close(self):
+        return self.cursor.close()
+
+    def __getattr__(self, name):
+        return getattr(self.cursor, name)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()
+
+
 def _get_cursor(conn):
-    return conn.cursor(cursor_factory=RealDictCursor)
+    if isinstance(conn, sqlite3.Connection):
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+    else:
+        cursor = conn.cursor(cursor_factory=RealDictCursor)
+
+    return _CursorAdapter(conn, cursor)
 
 
 def init_tracking():
     conn = get_db()
 
     try:
-        cur = conn.cursor()
+        cur = _get_cursor(conn)
 
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS logins (
-                id BIGSERIAL PRIMARY KEY,
-                user_id BIGINT NOT NULL,
-                at TEXT NOT NULL
-            )
-        """)
+        if isinstance(conn, sqlite3.Connection):
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS logins (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    at TEXT NOT NULL
+                )
+            """)
 
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS lab_visits (
-                id BIGSERIAL PRIMARY KEY,
-                user_id BIGINT NOT NULL,
-                lab TEXT NOT NULL,
-                at TEXT NOT NULL
-            )
-        """)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS lab_visits (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    lab TEXT NOT NULL,
+                    at TEXT NOT NULL
+                )
+            """)
 
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS payments (
-                id BIGSERIAL PRIMARY KEY,
-                user_id BIGINT NOT NULL,
-                amount NUMERIC(12, 2) NOT NULL,
-                utr TEXT NOT NULL UNIQUE,
-                status TEXT NOT NULL DEFAULT 'pending',
-                created_at TEXT NOT NULL
-            )
-        """)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS payments (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    amount NUMERIC(12, 2) NOT NULL,
+                    utr TEXT NOT NULL UNIQUE,
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    created_at TEXT NOT NULL
+                )
+            """)
+
+        else:
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS logins (
+                    id BIGSERIAL PRIMARY KEY,
+                    user_id BIGINT NOT NULL,
+                    at TEXT NOT NULL
+                )
+            """)
+
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS lab_visits (
+                    id BIGSERIAL PRIMARY KEY,
+                    user_id BIGINT NOT NULL,
+                    lab TEXT NOT NULL,
+                    at TEXT NOT NULL
+                )
+            """)
+
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS payments (
+                    id BIGSERIAL PRIMARY KEY,
+                    user_id BIGINT NOT NULL,
+                    amount NUMERIC(12, 2) NOT NULL,
+                    utr TEXT NOT NULL UNIQUE,
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    created_at TEXT NOT NULL
+                )
+            """)
 
         conn.commit()
         cur.close()
@@ -144,7 +218,7 @@ def track_activity():
     conn = get_db()
 
     try:
-        cur = conn.cursor()
+        cur = _get_cursor(conn)
 
         if not session.get("_login_logged"):
             cur.execute(
@@ -456,22 +530,6 @@ def admin_dashboard():
         """, (day_ago,))
 
         stats = dict(cur.fetchone())
-        cur.execute("""
-            SELECT
-                f.lab_name,
-                f.document_name,
-                f.user_id,
-                u.username,
-                u.email,
-                f.rating,
-                f.feedback,
-                f.created_at,
-                f.updated_at
-            FROM document_feedback f
-            LEFT JOIN users u ON u.id = f.user_id
-            ORDER BY f.updated_at DESC
-        """)
-        document_feedback = cur.fetchall()
         cur.close()
 
     finally:
@@ -518,7 +576,6 @@ def admin_dashboard():
         activity=activity,
         by_lab=by_lab,
         stats=stats,
-        document_feedback=document_feedback,
     )
 
 
@@ -589,7 +646,7 @@ def admin_payment(pid):
         conn = get_db()
 
         try:
-            cur = conn.cursor()
+            cur = _get_cursor(conn)
 
             cur.execute(
                 "UPDATE payments SET status = %s WHERE id = %s",
@@ -639,7 +696,7 @@ def contribute_submit():
         conn = get_db()
 
         try:
-            cur = conn.cursor()
+            cur = _get_cursor(conn)
 
             cur.execute(
                 """
@@ -663,7 +720,7 @@ def contribute_submit():
                 "success",
             )
 
-        except psycopg2.IntegrityError:
+        except (psycopg2.IntegrityError, sqlite3.IntegrityError):
             conn.rollback()
             flash(
                 "This reference number was already submitted.",
@@ -678,4 +735,3 @@ def contribute_submit():
             conn.close()
 
     return redirect(url_for("contribute"))
-
