@@ -5,56 +5,11 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from functools import wraps
-@@ -56,43 +56,117 @@ def _now():
+def _now():
     return datetime.now(timezone.utc).isoformat()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 def _get_cursor(conn):
     return conn.cursor(cursor_factory=RealDictCursor)
-
-
-
-
-
-
 
 
 def init_tracking():
@@ -80,26 +35,6 @@ def init_tracking():
             )
         """)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         cur.execute("""
             CREATE TABLE IF NOT EXISTS payments (
                 id BIGSERIAL PRIMARY KEY,
@@ -111,27 +46,9 @@ def init_tracking():
             )
         """)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         conn.commit()
         cur.close()
-@@ -144,7 +218,7 @@ def track_activity():
+def track_activity():
     conn = get_db()
 
     try:
@@ -139,7 +56,7 @@ def init_tracking():
 
         if not session.get("_login_logged"):
             cur.execute(
-@@ -456,22 +530,6 @@ def admin_dashboard():
+def admin_dashboard():
         """, (day_ago,))
 
         stats = dict(cur.fetchone())
