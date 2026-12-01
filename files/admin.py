@@ -79,7 +79,7 @@ def admin_dashboard():
         cur.close()
 
     finally:
-@@ -518,7 +576,6 @@ def admin_dashboard():
+def admin_dashboard():
         activity=activity,
         by_lab=by_lab,
         stats=stats,
@@ -87,7 +87,7 @@ def admin_dashboard():
     )
 
 
-@@ -589,7 +646,7 @@ def admin_payment(pid):
+def admin_payment(pid):
         conn = get_db()
 
         try:
@@ -95,7 +95,7 @@ def admin_dashboard():
 
             cur.execute(
                 "UPDATE payments SET status = %s WHERE id = %s",
-@@ -639,7 +696,7 @@ def contribute_submit():
+def contribute_submit():
         conn = get_db()
 
         try:
@@ -103,7 +103,7 @@ def admin_dashboard():
 
             cur.execute(
                 """
-@@ -663,7 +720,7 @@ def contribute_submit():
+def contribute_submit():
                 "success",
             )
 
@@ -111,7 +111,7 @@ def admin_dashboard():
             conn.rollback()
             flash(
                 "This reference number was already submitted.",
-@@ -678,4 +735,3 @@ def contribute_submit():
+def contribute_submit():
             conn.close()
 
     return redirect(url_for("contribute"))
