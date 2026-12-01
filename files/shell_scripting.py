@@ -293,6 +293,9 @@ ansible.register_lab(
 
 @shell_scripting_bp.route("/shell-scripting")
 def shell_scripting_page():
+    if "user_id" not in session:
+        return redirect("/login?next=/shell-scripting")
+
     return ansible.render_lab_template(
         "shell_scripting.html",
         "shell_scripting",
