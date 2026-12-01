@@ -1,3 +1,4 @@
+
 import json
 import logging
 import os
@@ -12,9 +13,6 @@ import paramiko
 from dotenv import load_dotenv
 from flask import Flask, jsonify, redirect, render_template, request, session
 from flask_socketio import SocketIO, join_room
-from psycopg2.extras import RealDictCursor
-
-from files.config import get_db
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DOCUMENTS_DIR = BASE_DIR / "documents"
@@ -33,7 +31,7 @@ JENKINS_BASE_PORT = int(os.getenv("JENKINS_BASE_PORT", "18000"))
 NETWORKS = {
     "ansible": "ansible-lab-network",
     "jenkins": "jenkins-lab-network",
-    "bash": "bash-lab-network",
+    "shell_scripting": "bash-lab-network",
     "linux": "linux-lab-network",
 }
 
@@ -46,9 +44,11 @@ LABS = {
         "hosts": ["jenkins-server"],
         "network": NETWORKS["jenkins"],
     },
-    "bash": {
+    "shell_scripting": {
         "hosts": ["bash-server"],
-        "network": NETWORKS["bash"],
+        "network": NETWORKS["shell_scripting"],
+        "title": "Shell Scripting",
+        "description": "Shell scripting hands-on practice environment",
     },
     "linux": {
         "hosts": ["linux-server"],
@@ -66,6 +66,12 @@ app = Flask(
 
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY") or None
 
+socketio = SocketIO(
+    app,
+    cors_allowed_origins="*",
+    async_mode="threading",
+)
+
 logging.basicConfig(level=logging.CRITICAL)
 
 for noisy_logger in (
@@ -73,21 +79,11 @@ for noisy_logger in (
     "paramiko.transport",
     "werkzeug",
     "engineio",
-    "engineio.server",
-    "engineio.socket",
     "socketio",
     "socketio.server",
 ):
     logging.getLogger(noisy_logger).setLevel(logging.CRITICAL)
     logging.getLogger(noisy_logger).propagate = False
-
-socketio = SocketIO(
-    app,
-    cors_allowed_origins="*",
-    async_mode="threading",
-    logger=False,
-    engineio_logger=False,
-)
 
 logger = logging.getLogger("lab_dashboard")
 logger.setLevel(logging.INFO)
@@ -326,70 +322,33 @@ def document_check_path(name):
 
 
 def document_statuses(uid, slug):
-    all_names = document_names()
-
-    # Keep only documents belonging to this lab.
-    names = [
-        name for name in all_names
-        if name.split("/", 1)[0].lower() == slug.lower()
-    ]
+    names = document_names()
 
     with progress_lock:
         completed = set(get_completed(uid, slug))
 
-    categories = {}
+    statuses = {}
+    current_found = False
 
     for name in names:
-        parts = Path(name).parts
-
-        # Expected structure:
-        # ansible/Beginner/document.md
-        # ansible/Intermediate/document.md
-        # ansible/Advanced/document.md
-        category = (
-            parts[1].strip().lower()
-            if len(parts) >= 3
-            else "general"
-        )
-
-        categories.setdefault(category, []).append(name)
-
-    statuses = {}
-
-    for category_names in categories.values():
-        current_found = False
-
-        for name in category_names:
-            if name in completed:
-                statuses[name] = "completed"
-            elif not current_found:
-                statuses[name] = "current"
-                current_found = True
-            else:
-                statuses[name] = "locked"
+        if name in completed:
+            statuses[name] = "completed"
+        elif not current_found:
+            statuses[name] = "current"
+            current_found = True
+        else:
+            statuses[name] = "locked"
 
     return statuses
 
 
 def progress_payload(uid, slug):
     statuses = document_statuses(uid, slug)
-
-    names = [
-        name for name in document_names()
-        if name.split("/", 1)[0].lower() == slug.lower()
-    ]
-
+    names = document_names()
     total = len(names)
-    done = sum(
-        1 for name in names
-        if statuses.get(name) == "completed"
-    )
-
+    done = sum(1 for name in names if statuses[name] == "completed")
     current = next(
-        (
-            name for name in names
-            if statuses.get(name) == "current"
-        ),
+        (name for name in names if statuses[name] == "current"),
         None,
     )
 
@@ -398,10 +357,10 @@ def progress_payload(uid, slug):
     for name in names:
         documents.append({
             "name": name,
-            "title": Path(name).stem.replace(
-                "-", " "
-            ).replace("_", " ").title(),
-            "status": statuses.get(name, "locked"),
+            "title": Path(name).stem.replace("-", " ").replace(
+                "_", " "
+            ).title(),
+            "status": statuses[name],
             "has_check": document_check_path(name).is_file(),
         })
 
@@ -414,6 +373,7 @@ def progress_payload(uid, slug):
         "complete": bool(total and done == total),
         "documents": documents,
     }
+
 
 def reset_progress(uid, slug):
     with progress_lock:
@@ -1586,226 +1546,6 @@ def terminal_close(session_id):
             pass
 
     return jsonify({"success": True})
-
-
-# --- Persistent document ratings and feedback -----------------------------
-
-
-def init_document_feedback_table(conn):
-    with conn.cursor() as cur:
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS document_feedback (
-                id BIGSERIAL PRIMARY KEY,
-                user_id BIGINT NOT NULL,
-                lab_name TEXT NOT NULL,
-                document_name TEXT NOT NULL,
-                rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
-                feedback TEXT NOT NULL DEFAULT '',
-                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-                UNIQUE (user_id, lab_name, document_name)
-            )
-        """)
-    conn.commit()
-
-
-def valid_feedback_document(lab, name):
-    if lab not in LABS or not isinstance(name, str) or not name:
-        return False
-
-    normalized = name.replace("\\", "/")
-    if normalized != name or not normalized.startswith(lab + "/"):
-        return False
-
-    return normalized in document_names()
-
-
-@app.route("/api/documents/feedback", methods=["GET", "POST"])
-def document_feedback():
-    uid = current_uid()
-    payload = request.get_json(silent=True) or {}
-    lab = (
-        request.args.get("lab")
-        if request.method == "GET"
-        else payload.get("lab", "")
-    )
-    name = (
-        request.args.get("name")
-        if request.method == "GET"
-        else payload.get("name", "")
-    )
-
-    if not valid_feedback_document(lab, name):
-        return jsonify({
-            "success": False,
-            "error": "Unknown document.",
-        }), 404
-
-    conn = None
-
-    try:
-        conn = get_db()
-        init_document_feedback_table(conn)
-
-        if request.method == "GET":
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute("""
-                    SELECT rating, feedback, created_at, updated_at
-                    FROM document_feedback
-                    WHERE user_id = %s
-                      AND lab_name = %s
-                      AND document_name = %s
-                """, (uid, lab, name))
-                record = cur.fetchone()
-
-            return jsonify({
-                "success": True,
-                "feedback": record,
-            })
-
-        rating = payload.get("rating")
-        comment = payload.get("feedback", "")
-
-        if (
-            isinstance(rating, bool)
-            or not isinstance(rating, int)
-            or rating < 1
-            or rating > 5
-        ):
-            return jsonify({
-                "success": False,
-                "error": "Rating must be between 1 and 5.",
-            }), 400
-
-        if not isinstance(comment, str) or len(comment) > 2000:
-            return jsonify({
-                "success": False,
-                "error": "Feedback must be text up to 2000 characters.",
-            }), 400
-
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            cur.execute("""
-                INSERT INTO document_feedback (
-                    user_id,
-                    lab_name,
-                    document_name,
-                    rating,
-                    feedback
-                )
-                VALUES (%s, %s, %s, %s, %s)
-                ON CONFLICT (user_id, lab_name, document_name)
-                DO UPDATE SET
-                    rating = EXCLUDED.rating,
-                    feedback = EXCLUDED.feedback,
-                    updated_at = NOW()
-                RETURNING rating, feedback, created_at, updated_at
-            """, (uid, lab, name, rating, comment.strip()))
-            record = cur.fetchone()
-
-        conn.commit()
-
-        return jsonify({
-            "success": True,
-            "feedback": record,
-        })
-
-    except Exception:
-        if conn:
-            conn.rollback()
-
-        logger.exception("Document feedback request failed")
-
-        return jsonify({
-            "success": False,
-            "error": "Unable to save or retrieve feedback.",
-        }), 500
-
-    finally:
-        if conn:
-            conn.close()
-
-
-@app.get("/api/admin/document-feedback")
-def admin_document_feedback():
-    if session.get("is_admin") is not True:
-        return jsonify({
-            "success": False,
-            "error": "Admin access required.",
-        }), 403
-
-    lab = request.args.get("lab", "").strip()
-
-    if lab and lab not in LABS:
-        return jsonify({
-            "success": False,
-            "error": "Unknown lab.",
-        }), 404
-
-    conn = None
-
-    try:
-        conn = get_db()
-        init_document_feedback_table(conn)
-
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            if lab:
-                cur.execute("""
-                    SELECT
-                        f.lab_name,
-                        f.document_name,
-                        f.user_id,
-                        u.username,
-                        u.email,
-                        f.rating,
-                        f.feedback,
-                        f.created_at,
-                        f.updated_at
-                    FROM document_feedback AS f
-                    LEFT JOIN users AS u ON u.id = f.user_id
-                    WHERE f.lab_name = %s
-                    ORDER BY f.document_name, f.created_at DESC
-                """, (lab,))
-            else:
-                cur.execute("""
-                    SELECT
-                        f.lab_name,
-                        f.document_name,
-                        f.user_id,
-                        u.username,
-                        u.email,
-                        f.rating,
-                        f.feedback,
-                        f.created_at,
-                        f.updated_at
-                    FROM document_feedback AS f
-                    LEFT JOIN users AS u ON u.id = f.user_id
-                    ORDER BY
-                        f.lab_name,
-                        f.document_name,
-                        f.created_at DESC
-                """)
-
-            records = cur.fetchall()
-
-        return jsonify({
-            "success": True,
-            "feedback": records,
-        })
-
-    except Exception:
-        if conn:
-            conn.rollback()
-
-        logger.exception("Admin feedback retrieval failed")
-
-        return jsonify({
-            "success": False,
-            "error": "Unable to retrieve document feedback.",
-        }), 500
-
-    finally:
-        if conn:
-            conn.close()
 
 
 @app.get("/api/documents")
