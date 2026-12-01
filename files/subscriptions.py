@@ -31,7 +31,7 @@ from files.subscription_emails import (
 
 bp = Blueprint("subscriptions", __name__, url_prefix="/subscriptions")
 
-LABS = ("linux", "jenkins", "bash", "ansible")
+LABS = ("linux", "jenkins", "shell_scripting", "ansible")
 
 INDIVIDUAL_PLAN_PRICES = {
     3: Decimal("49.00"),
@@ -1113,4 +1113,3 @@ def payment_return():
         return redirect("/?payment=success")
 
     return redirect("/?payment=failed")
-
