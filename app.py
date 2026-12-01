@@ -1,17 +1,18 @@
+
 from dotenv import load_dotenv
 
 load_dotenv()
 
 import files.ansible as ansible
 import files.jenkins_lab as jenkins_lab
-import files.bash as bash
+import files.shell_scripting as shell_scripting
 import files.linux as Linux
 import files.auth as auth
 import files.users as users
 import files.contribute as contribute
 import files.admin as admin
 import files.subscriptions as subscriptions
-import files.recommendations as recommendations
+
 
 ansible.app.register_blueprint(subscriptions.bp)
 
