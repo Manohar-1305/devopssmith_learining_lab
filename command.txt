@@ -32,6 +32,9 @@ docker network create learning-network
 
 docker volume create postgres-data
 
+# Google authentication modification
+https://console.cloud.google.com/apis/credentials?utm_source=chatgpt.com&project=myproject-437005
+
 docker run -d \
   --name postgres \
   --network learning-network \
