@@ -60,6 +60,22 @@ def admin_dashboard():
         """, (day_ago,))
 
         stats = dict(cur.fetchone())
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS document_feedback (
+                id BIGSERIAL PRIMARY KEY,
+                user_id BIGINT NOT NULL,
+                lab_name TEXT NOT NULL,
+                document_name TEXT NOT NULL,
+                rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+                feedback TEXT NOT NULL DEFAULT '',
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                UNIQUE (user_id, lab_name, document_name)
+            )
+        """)
+        conn.commit()
+
         cur.execute("""
             SELECT
                 f.lab_name,
