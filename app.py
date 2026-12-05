@@ -12,6 +12,8 @@ import files.users as users
 import files.contribute as contribute
 import files.admin as admin
 import files.subscriptions as subscriptions
+import files.recommendations as recommendations
+import files.recommendations as recommendations
 
 
 ansible.app.register_blueprint(subscriptions.bp)
