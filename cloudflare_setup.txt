@@ -1,82 +1,169 @@
-Your setup:
-Component	Details
-Domain	learninglabs.study
-Domain registrar	GoDaddy
-DNS provider	Cloudflare
-Cloudflare plan	Free
-Home lab	Kubernetes cluster
-Application	Already deployed in Kubernetes
-External access	Cloudflare Tunnel
-Public IP	Not required
-Router port forwarding	Not required
+Log in to Cloudflare Dashboard.
+Click Add a domain.
+Enter devopsmith.study
+Select the Free plan.
+Cloudflare will assign two nameservers, for example:
 
-Step 1: Domain configuration — COMPLETED
-You have already completed these steps.
-1. Purchased learninglabs.study from GoDaddy.
-2. Created a Cloudflare account.
-3. Added learninglabs.study to Cloudflare.
-4. Changed GoDaddy nameservers to:
-   - jimmy.ns.cloudflare.com
-   - sandra.ns.cloudflare.com
-5. Cloudflare shows the domain as Active.
-Do not change the GoDaddy nameservers again.
-Step 2: Create Cloudflare Tunnel
-You already created this tunnel:
+- xxxx.ns.cloudflare.com
+- yyyy.ns.cloudflare.com
+  Go to your domain registrar (where you purchased devopsmith.study).
+  Replace the existing nameservers with those two Cloudflare nameservers.
+  Save changes.
 
-learninglabs-k8s
+kubectl get nodes -o wide
+kubectl version
+helm version
+kubectl get pods -A | grep -i envoy
+kubectl get crd gateways.gateway.networking.k8s.io
 
-You selected Docker because Cloudflare doesn't show Kubernetes in the operating-system options.
+helm install eg oci://docker.io/envoyproxy/gateway-helm \
+ --version v1.3.3 \
+ -n envoy-gateway-system \
+ --create-namespace
 
-That's fine. We will use the Docker option only to obtain the tunnel token. We will deploy the connector using Kubernetes.
+kubectl wait --timeout=5m \
+ -n envoy-gateway-system \
+ deployment/envoy-gateway \
+ --for=condition=Available
 
-Important: The token you pasted earlier is exposed. Rotate it and generate a new token before deployment.
-Step 3: Deploy Cloudflare Tunnel in Kubernetes
-We will create:
-- Namespace: cloudflare-tunnel
-- Kubernetes Secret: stores the tunnel token
-- Deployment: runs cloudflared
-- Two replicas for connector availability
-The deployment will connect your Kubernetes cluster to Cloudflare.
-Step 4: Configure Public Hostname
-In Cloudflare:
-1. Open learninglabs-k8s.
-2. Go to Public Hostnames or Routes → Published application routes, depending on the dashboard version.
-3. Add your hostname.
-4. Configure the service destination using your Kubernetes Service DNS name.
-Example:
-Setting	Example
-Subdomain	app
-Domain	learninglabs.study
-Type	HTTP
-URL	myapp.default.svc.cluster.local:8080
+kubectl get pods -n envoy-gateway-system
+kubectl get crds | grep gateway
 
-This is only an example; we will use your actual Kubernetes Service.
-Step 5: Test External Access
-Open:
+cat <<'EOF' > gateway.yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+name: eg
+spec:
+controllerName: gateway.envoyproxy.io/gatewayclass-controller
 
-https://app.learninglabs.study
+---
 
-Cloudflare will route traffic through the tunnel to your Kubernetes application.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+name: devopsmith-gateway
+namespace: envoy-gateway-system
+spec:
+gatewayClassName: eg
+listeners: - name: http
+protocol: HTTP
+port: 80
+hostname: devopsmith.study
+allowedRoutes:
+namespaces:
+from: All
+EOF
 
-Before proceeding, I need two details.
-1. What is your Kubernetes application Service name, namespace and port?
+kubectl apply -f gateway.yaml
 
-Run:
-kubectl get svc -A
+kubectl get gatewayclass
+kubectl get gateway -n envoy-gateway-system
 
+kubectl get svc -n envoy-gateway-system
+kubectl get pods -n envoy-gateway-system
 
-2. Which public URL do you want?
+kubectl get svc envoy-envoy-gateway-system-devopsmith-gateway-589d6a21 -n envoy-gateway-system -o wide
 
-For example:
-- learninglabs.study
-- app.learninglabs.study
-- portal.learninglabs.study
-Send me the kubectl get svc -A output and your preferred URL. I'll provide the exact Kubernetes commands and YAML files for your environment, one step at a time.
+kubectl patch svc envoy-envoy-gateway-system-devopsmith-gateway-589d6a21 -n envoy-gateway-system -p '{"spec":{"type":"ClusterIP"}}'
 
+Create Tunnel
+https://dash.cloudflare.com/e4eb5ad86c11a04f5a2c661766e459c9/tunnels
 
-Create kubernetes Deployment
-------------------------------
-kubectl create namespace cloudflare-tunnel
-kubectl create secret generic cloudflared-token --namespace cloudflare-tunnel --from-literal=token='YOUR_NEW_TOKEN'
+Token: 99d3941a-9f08-4101-9685-9b31f6fcce5b
 
-kubectl create deployment cloudflared --namespace cloudflare-tunnel --image=cloudflare/cloudflared:latest --replicas=2 -- tunnel --no-autoupdate run --token-from-secret
+kubectl create namespace cloudflare
+
+kubectl create secret generic cloudflared-token --namespace cloudflare --from-literal=token='eyJhIjoiZTRlYjVhZDg2YzExYTA0ZjVhMmM2NjE3NjZlNDU5YzkiLCJ0IjoiOTlkMzk0MWEtOWYwOC00MTAxLTk2ODUtOWIzMWY2ZmNjZTViIiwicyI6IlpqRm1NMk0zTkRNdE9XWTBOeTAwTkRGbExUZzJNRGt0Wm1FNE5UUTBNemcyTW1SbCJ9'
+
+Your tunnel configuration should be:
+Hostname: devopsmith.study
+Service Type: HTTP
+Service URL: envoy-envoy-gateway-system-devopsmith-gateway-589d6a21.envoy-gateway-system.svc.cluster.local:80
+
+Your Cloudflare UI uses Networking → Tunnels.
+
+1. Click Tunnels in the left sidebar.
+2. Find devopsmith-production.
+3. Click the three dots under Actions.
+4. Send me the screenshot of the menu.
+
+Click Routes at the top, next to Overview. Do not click the Add route button.
+Click Published application.
+
+Service URL:
+http://envoy-envoy-gateway-system-devopsmith-gateway-589d6a21.envoy-gateway-system.svc.cluster.local:80
+
+Create HTTP envoy
+
+cat <<'EOF' > devopsmith-route.yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+name: devopsmith-route
+namespace: learning-labs
+spec:
+parentRefs: - name: devopsmith-gateway
+namespace: envoy-gateway-system
+hostnames: - devopsmith.study
+rules: - backendRefs: - name: learning-labs
+port: 5000
+EOF
+
+kubectl apply -f devopsmith-route.yaml
+kubectl get httproute -n learning-labs
+kubectl describe httproute devopsmith-route -n learning-labs
+kubectl get gateway devopsmith-gateway -n envoy-gateway-system
+
+5. Cloudflare Tunnel Service URL
+   http://envoy-envoy-gateway-system-devopsmith-gateway-589d6a21.envoy-gateway-system.svc.cluster.local:80
+
+6. Test traffic through Envoy:
+
+   kubectl run envoy-test \
+    -n cloudflare \
+    --rm -it \
+    --restart=Never \
+    --image=curlimages/curl \
+    -- curl -i \
+    -H "Host: devopsmith.study" \
+    http://envoy-envoy-gateway-system-devopsmith-gateway-589d6a21.envoy-gateway-system.svc.cluster.local:80
+
+kubectl run envoy-test -n cloudflare --rm -it --restart=Never \
+ --image=curlimages/curl -- \
+ curl -sS -D - -o /dev/null \
+ -H "Host: devopsmith.study" \
+ http://envoy-envoy-gateway-system-devopsmith-gateway-589d6a21.envoy-gateway-system.svc.cluster.local/
+
+curl -sSL -o /dev/null -w 'Final URL: %{url_effective}\nRedirects: %{num_redirects}\nHTTP: %{http_code}\n' https://devopsmith.study/
+
+kubectl get httproute -n learning-labs devopsmith-route -o yaml
+
+kubectl run app-test -n cloudflare --rm -it --restart=Never --image=curlimages/curl -- curl -i http://learning-labs.learning-labs.svc.cluster.local:5000/
+
+To remove lander
+Delete these two A records only:
+
+1. 15.197.148.33
+2. 3.33.130.190
+   Keep the www CNAME and TXT records.
+
+Then add:
+Field Value
+Type CNAME
+Name @
+Target 99d3941a-9f08-4101-9685-9b31f6fcce5b.cfargotunnel.com
+Proxy Proxied
+TTL Auto
+
+Note:
+Cloudflare → Networking → Tunnels → devopsmith-production → Tunnel details.
+
+tunnel ID is:
+99d3941a-9f08-4101-9685-9b31f6fcce5b
+
+Append:
+.cfargotunnel.com
+
+End result:
+99d3941a-9f08-4101-9685-9b31f6fcce5b.cfargotunnel.com
