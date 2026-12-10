@@ -71,6 +71,21 @@ Create Tunnel
 https://dash.cloudflare.com/e4eb5ad86c11a04f5a2c661766e459c9/tunnels
 
 Token: 99d3941a-9f08-4101-9685-9b31f6fcce5b
+# CREATE A TOKEN
+Create a new Cloudflare Tunnel from scratch (free)
+1. Open Cloudflare Zero Trust Dashboard.
+2. Select your account.
+3. Go to Networks → Tunnels.
+4. Click Create a tunnel.
+5. Select Cloudflared.
+6. Enter a tunnel name, for example devopsmith-tunnel.
+7. Click Save tunnel.
+8. On the Configure screen, select Docker (or your server's Linux OS).
+9. Find the installation command displayed.
+10. Copy the token portion beginning with eyJ.
+11. Do not run the installation command; Kubernetes will use this token.
+
+# COPY EXISTING TOKEN
 1. Get the token
 1. Open Cloudflare Dashboard.
 2. Go to Networks → Connectors → Cloudflare Tunnels (or Networking → Tunnels).
