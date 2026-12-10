@@ -71,6 +71,13 @@ Create Tunnel
 https://dash.cloudflare.com/e4eb5ad86c11a04f5a2c661766e459c9/tunnels
 
 Token: 99d3941a-9f08-4101-9685-9b31f6fcce5b
+1. Get the token
+1. Open Cloudflare Dashboard.
+2. Go to Networks → Connectors → Cloudflare Tunnels (or Networking → Tunnels).
+3. Select your existing tunnel.
+4. Open Overview.
+5. Find Tunnel token.
+6. Click Copy.
 
 kubectl create namespace cloudflare
 
