@@ -71,6 +71,7 @@ Create Tunnel
 https://dash.cloudflare.com/e4eb5ad86c11a04f5a2c661766e459c9/tunnels
 
 Token: 99d3941a-9f08-4101-9685-9b31f6fcce5b
+
 # CREATE A TOKEN
 Create a new Cloudflare Tunnel from scratch (free)
 1. Open Cloudflare Zero Trust Dashboard.
