@@ -98,6 +98,7 @@ vi -c "set paste" filename # Enable paste mode
 :q!           " Exit without saving
 
 /word
+?word
 Search backward.
 - n — Next match
 - N — Previous match
