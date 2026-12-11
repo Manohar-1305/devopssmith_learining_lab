@@ -96,3 +96,9 @@ vi -c "set paste" filename # Enable paste mode
 :g/pattern/d  " Delete matching lines
 :w            " Save
 :q!           " Exit without saving
+
+/word
+Search backward.
+- n — Next match
+- N — Previous match
+- :noh — Clear search highlighting
