@@ -222,35 +222,37 @@ function createLocalTerminal(container) {
     if (event.type !== "keydown") return true;
 
     const isCtrl = event.ctrlKey || event.metaKey;
-
     if (!isCtrl) return true;
 
     const key = event.key.toLowerCase();
 
+    // Ctrl+C: Copy selected terminal text
     if (key === "c" && terminal.hasSelection()) {
-      if (navigator.clipboard?.writeText) {
-        navigator.clipboard
-          .writeText(terminal.getSelection())
-          .catch((error) => console.error("Copy failed:", error));
-      }
+      event.preventDefault();
 
-      terminal.clearSelection();
+      navigator.clipboard.writeText(terminal.getSelection())
+        .then(() => terminal.clearSelection())
+        .catch((error) => console.error("Copy failed:", error));
+
       return false;
     }
 
+    // Ctrl+V: Paste exactly once
     if (key === "v") {
-      if (navigator.clipboard?.readText) {
-        navigator.clipboard.readText().then((text) => {
+      event.preventDefault();
+
+      navigator.clipboard.readText()
+        .then((text) => {
           if (text) terminal.paste(text);
-        }).catch(() => {});
-      }
+        })
+        .catch((error) => console.error("Paste failed:", error));
 
       return false;
     }
 
     return true;
   });
-
+  
   terminals[container] = terminal;
   fitAddons[container] = fit;
   inputQueues[container] = "";
