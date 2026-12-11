@@ -74,3 +74,25 @@ docker exec -it postgres psql -U learning_user -d learning_labs -c 'SELECT * FRO
 
 docker exec -it postgres psql -U learning_user -d learning_labs
 SELECT * FROM lab_recommendations ORDER BY created_at DESC;
+
+VI commands
+# Open files with number
+vi -c "set number" filename
+
+# Delete lines from 150 to 220
+:150,220d
+
+vi -R filename          # Open read-only
+vi +100 filename        # Jump to line 100
+vi +/pattern filename  # Open at matching text
+vi -c "set nu" filename # Show line numbers
+vi -c "set paste" filename # Enable paste mode
+
+:set nu       " Show line numbers
+:set nonu     " Hide line numbers
+:100          " Go to line 100
+:$            " Go to last line
+:%s/old/new/g " Replace all occurrences
+:g/pattern/d  " Delete matching lines
+:w            " Save
+:q!           " Exit without saving
