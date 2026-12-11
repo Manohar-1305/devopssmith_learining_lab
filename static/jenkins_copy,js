@@ -221,7 +221,7 @@ function createLocalTerminal(container) {
   terminal.loadAddon(fit);
 
 terminal.attachCustomKeyEventHandler((event) => {
-  let lastPasteAt = 0;
+ let lastPasteAt = 0;
   if (event.type !== "keydown") return true;
 
   const isCtrl = event.ctrlKey || event.metaKey;
@@ -263,7 +263,6 @@ if (key === "v") {
 
   return false;
 }
-
   return true;
 });
   terminals[container] = terminal;
